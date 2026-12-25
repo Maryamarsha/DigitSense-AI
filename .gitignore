@@ -1,18 +1,24 @@
-# Virtual environment
+# Virtual environments
 .venv/
 venv/
+env/
 
 # Python cache
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
 
-# MLflow local database
+# MLflow local files
 mlflow.db
 mlflow.db-*
 mlruns/
 mlartifacts/
 
-# Environment files
+# MNIST dataset
+/data/
+
+# Environment and secrets
 .env
 .streamlit/secrets.toml
 
@@ -25,5 +31,17 @@ mlartifacts/
 .DS_Store
 Thumbs.db
 
-# Baseline model
-baseline_model.pth
+# Previous digits model
+/data_loader.py
+/explore_data.py
+/model.py
+/train.py
+/tune.py
+/evaluate.py
+/dataset_samples.png
+/models/
+/results/
+/baseline_model.pth
+
+# Individual MNIST experiment checkpoints
+/mnist_models/run_*.pth
