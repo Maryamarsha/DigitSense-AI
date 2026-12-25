@@ -7,10 +7,9 @@ import io
 import hashlib
 
 from PIL import Image
-from model import DigitClassifier
+from mnist_model import MNISTClassifier
 
 
-# Digit names
 DIGIT_NAMES = [
     "ZERO", "ONE", "TWO", "THREE",
     "FOUR", "FIVE", "SIX", "SEVEN",
@@ -18,17 +17,17 @@ DIGIT_NAMES = [
 ]
 
 
-# Load trained model
+# Load MNIST model
 @st.cache_resource
 def load_model():
 
     checkpoint = torch.load(
-        "models/best_model.pth",
+        "mnist_models/best_model.pth",
         map_location="cpu",
         weights_only=True
     )
 
-    model = DigitClassifier(
+    model = MNISTClassifier(
         hidden_size=checkpoint["hidden_size"]
     )
 
@@ -41,11 +40,13 @@ def load_model():
     return model
 
 
-# Interactive drawing canvas
+# Drawing canvas
 drawing_canvas = st.components.v2.component(
-    "digitsense_canvas",
+
+    "mnist_drawing_canvas",
 
     html="""
+
     <div class="drawing-area">
 
         <canvas id="board"
@@ -72,6 +73,7 @@ drawing_canvas = st.components.v2.component(
         <div id="hint"></div>
 
     </div>
+
     """,
 
     css="""
@@ -160,8 +162,8 @@ drawing_canvas = st.components.v2.component(
 
         const strokes = canvas.strokes ??= [];
 
-        let drawing = false;
         let activePointer = null;
+
 
         function drawCanvas(context, showGuide) {
 
@@ -172,12 +174,13 @@ drawing_canvas = st.components.v2.component(
             if (showGuide) {
 
                 context.strokeStyle = "#393452";
+
                 context.lineWidth = 1;
 
                 context.setLineDash([5, 6]);
 
                 context.strokeRect(
-                    38, 20, 244, 280
+                    32, 20, 256, 280
                 );
 
                 context.setLineDash([]);
@@ -212,6 +215,7 @@ drawing_canvas = st.components.v2.component(
             }
         }
 
+
         function getPosition(event) {
 
             const rect =
@@ -228,11 +232,10 @@ drawing_canvas = st.components.v2.component(
             ];
         }
 
+
         canvas.onpointerdown = function(event) {
 
             if (activePointer !== null) return;
-
-            drawing = true;
 
             activePointer = event.pointerId;
 
@@ -247,13 +250,13 @@ drawing_canvas = st.components.v2.component(
             parentElement.querySelector(
                 "#hint"
             ).textContent =
-                "Press Predict Digit to update.";
+                "Click Predict Digit to update.";
         };
+
 
         canvas.onpointermove = function(event) {
 
             if (
-                !drawing ||
                 event.pointerId !== activePointer
             ) return;
 
@@ -264,17 +267,17 @@ drawing_canvas = st.components.v2.component(
             drawCanvas(ctx, true);
         };
 
+
         function stopDrawing(event) {
 
             if (
                 event.pointerId === activePointer
             ) {
 
-                drawing = false;
                 activePointer = null;
-
             }
         }
+
 
         canvas.onpointerup = stopDrawing;
 
@@ -283,14 +286,12 @@ drawing_canvas = st.components.v2.component(
         canvas.onlostpointercapture = stopDrawing;
 
 
-        // Clear canvas
         parentElement.querySelector(
             "#clear"
         ).onclick = function() {
 
             strokes.length = 0;
 
-            drawing = false;
             activePointer = null;
 
             drawCanvas(ctx, true);
@@ -303,14 +304,12 @@ drawing_canvas = st.components.v2.component(
         };
 
 
-        // Undo last stroke
         parentElement.querySelector(
             "#undo"
         ).onclick = function() {
 
             strokes.pop();
 
-            drawing = false;
             activePointer = null;
 
             drawCanvas(ctx, true);
@@ -319,12 +318,10 @@ drawing_canvas = st.components.v2.component(
 
             parentElement.querySelector(
                 "#hint"
-            ).textContent =
-                "Last stroke removed.";
+            ).textContent = "Last stroke removed.";
         };
 
 
-        // Predict digit
         parentElement.querySelector(
             "#predict"
         ).onclick = function() {
@@ -360,7 +357,8 @@ drawing_canvas = st.components.v2.component(
 
 # Voice pronunciation
 speak_digit = st.components.v2.component(
-    "digitsense_voice",
+
+    "mnist_digit_voice",
 
     html="""
     <button id="speak">
@@ -400,7 +398,7 @@ speak_digit = st.components.v2.component(
         if (!window.speechSynthesis) {
 
             button.textContent =
-                "Voice unavailable in this browser";
+                "Speech unavailable";
 
             button.disabled = true;
 
@@ -420,11 +418,7 @@ speak_digit = st.components.v2.component(
 
             speech.rate = 0.85;
 
-            speech.pitch = 1;
-
-            window.speechSynthesis.speak(
-                speech
-            );
+            window.speechSynthesis.speak(speech);
         };
     }
 
@@ -432,7 +426,7 @@ speak_digit = st.components.v2.component(
 )
 
 
-# Image preprocessing
+# MNIST image preprocessing
 def preprocess_image(image_data):
 
     encoded = image_data.split(",")[1]
@@ -453,11 +447,9 @@ def preprocess_image(image_data):
     width = right - left
     height = bottom - top
 
-    # Reject very small drawings
-    if max(width, height) < 45:
+    if max(width, height) < 38:
         return "small"
 
-    # Detect incomplete drawings
     if (
         left <= 2
         or top <= 2
@@ -471,7 +463,7 @@ def preprocess_image(image_data):
     # Detect separated digits
     pixels_array = np.array(image)
 
-    occupied_columns = np.any(
+    occupied = np.any(
         pixels_array > 50,
         axis=0
     )
@@ -479,7 +471,7 @@ def preprocess_image(image_data):
     gap = 0
     max_gap = 0
 
-    for column in occupied_columns:
+    for column in occupied:
 
         if not column:
 
@@ -493,11 +485,8 @@ def preprocess_image(image_data):
     if max_gap > image.width * 0.15:
         return "multiple"
 
-    # Preserve original proportions
-    scale = min(
-        160 / image.width,
-        218 / image.height
-    )
+    # Fit digit into 20 x 20 area
+    scale = 20 / max(image.size)
 
     new_width = max(
         1, round(image.width * scale)
@@ -512,101 +501,85 @@ def preprocess_image(image_data):
         Image.Resampling.LANCZOS
     )
 
-    # Center digit
-    background = Image.new(
-        "L", (240, 240), 0
-    )
-
-    x = (240 - new_width) // 2
-    y = (240 - new_height) // 2
-
-    background.paste(image, (x, y))
-
-    # Resize to model input
-    image = background.resize(
-        (8, 8),
-        Image.Resampling.LANCZOS
-    )
-
-    pixels = np.array(
+    # Calculate center of mass
+    weights = np.array(
         image,
         dtype=np.float32
+    )
+
+    y, x = np.indices(weights.shape)
+
+    center_x = np.average(
+        x, weights=weights
+    )
+
+    center_y = np.average(
+        y, weights=weights
+    )
+
+    offset_x = round(13.5 - center_x)
+
+    offset_y = round(13.5 - center_y)
+
+    offset_x = max(
+        0, min(28 - new_width, offset_x)
+    )
+
+    offset_y = max(
+        0, min(28 - new_height, offset_y)
+    )
+
+    # Create MNIST-sized image
+    background = Image.new(
+        "L", (28, 28), 0
+    )
+
+    background.paste(
+        image, (offset_x, offset_y)
+    )
+
+    # Normalize pixel values
+    pixels = np.array(
+        background,
+        dtype=np.float32
     ) / 255.0
-
-    # Normalize brightness
-    if pixels.max() > 0:
-
-        pixels = pixels / pixels.max()
 
     return pixels
 
 
-# Prediction using five image variations
+# Predict digit
 def predict_digit(model, pixels):
 
-    variations = [pixels]
-
-    padded = np.pad(
-        pixels,
-        1,
-        mode="constant"
-    )
-
-    positions = [
-        (0, 1),
-        (0, -1),
-        (1, 0),
-        (-1, 0)
-    ]
-
-    for dy, dx in positions:
-
-        shifted = padded[
-            1 + dy:9 + dy,
-            1 + dx:9 + dx
-        ]
-
-        adjusted = (
-            0.75 * pixels
-            + 0.25 * shifted
-        )
-
-        variations.append(adjusted)
-
     tensor = torch.tensor(
-        np.array(variations),
+        pixels,
         dtype=torch.float32
-    ).reshape(-1, 64)
+    ).reshape(1, 784)
 
     with torch.no_grad():
 
         outputs = model(tensor)
 
         probabilities = torch.softmax(
-            outputs,
-            dim=1
-        )
+            outputs, dim=1
+        )[0]
 
-        average_probabilities = probabilities.mean(
-            dim=0
-        )
-
-    return average_probabilities.numpy()
+    return probabilities.numpy()
 
 
-# Main Try AI page
+# Main prediction page
 def show_try_ai():
 
     model = load_model()
 
     pixels = None
+
     probabilities = None
 
     st.html("""
         <div class="hero">
 
             <div class="badge">
-                LIVE HANDWRITING RECOGNITION
+                MNIST · LIVE RECOGNITION
             </div>
 
             <h1>
@@ -617,7 +590,7 @@ def show_try_ai():
             </h1>
 
             <p>
-                Write a digit from 0 to 9 and let
+                Draw a digit from 0 to 9 and let
                 DigitSense AI recognize your handwriting,
                 spell the number and pronounce it.
             </p>
@@ -628,7 +601,6 @@ def show_try_ai():
     left, right = st.columns([1, 1])
 
 
-    # Drawing section
     with left:
 
         st.html("""
@@ -638,7 +610,7 @@ def show_try_ai():
         """)
 
         result = drawing_canvas(
-            key="digit_canvas",
+            key="mnist_canvas",
             on_image_change=lambda: None
         )
 
@@ -651,28 +623,21 @@ def show_try_ai():
                 color:#ABBBD4;
                 font-size:14px;
                 line-height:2;
-                margin-top:10px;
             ">
 
-                <div style="
-                    color:#C4B5FD;
-                    font-size:16px;
-                    font-weight:700;
-                    margin-bottom:6px;
-                ">
+                <b style="color:#C4B5FD;">
                     💡 Drawing Tips
-                </div>
+                </b><br>
 
-                • Draw only one digit at a time<br>
-                • Keep your digit inside the dotted guide<br>
-                • Draw clearly and avoid touching edges<br>
-                • Use Undo to remove your last stroke
+                • Draw one digit at a time<br>
+                • Keep it inside the dotted guide<br>
+                • Avoid touching the edges<br>
+                • Use Undo to correct your drawing
 
             </div>
         """)
 
 
-    # Prediction section
     with right:
 
         st.html("""
@@ -704,16 +669,14 @@ def show_try_ai():
                 messages = {
 
                     "multiple":
-                    "Multiple separated shapes detected. "
-                    "Please draw only one digit from 0 to 9.",
+                    "Please draw only one digit.",
 
                     "small":
-                    "Your digit is too small. "
                     "Please draw a larger digit.",
 
                     "boundary":
                     "Your drawing touches the edge. "
-                    "Please redraw it inside the dotted guide."
+                    "Please redraw it inside the guide."
                 }
 
                 st.warning(messages[pixels])
@@ -735,7 +698,6 @@ def show_try_ai():
             word = DIGIT_NAMES[prediction]
 
 
-            # Confidence categories
             if confidence >= 90:
 
                 status = "High Confidence"
@@ -743,8 +705,8 @@ def show_try_ai():
                 color = "#34D399"
 
                 message = (
-                    f"I think you wrote the digit "
-                    f"{word.title()}."
+                    f"I think you wrote "
+                    f"the digit {word.title()}."
                 )
 
             elif confidence >= 70:
@@ -754,7 +716,7 @@ def show_try_ai():
                 color = "#FBBF24"
 
                 message = (
-                    f"This looks like the digit "
+                    f"This looks like "
                     f"{word.title()}."
                 )
 
@@ -770,7 +732,6 @@ def show_try_ai():
                 )
 
 
-            # Prediction card
             st.html(f"""
                 <div style="
                     background:linear-gradient(
@@ -784,15 +745,12 @@ def show_try_ai():
                     padding:28px;
 
                     text-align:center;
-
-                    box-shadow:0 10px 35px #00000020;
                 ">
 
                     <div style="
                         color:#C4B5FD;
                         font-size:13px;
                         letter-spacing:3px;
-                        font-weight:600;
                     ">
                         PREDICTED DIGIT
                     </div>
@@ -800,8 +758,8 @@ def show_try_ai():
                     <div style="
                         font-size:100px;
                         font-weight:800;
-                        line-height:1.25;
                         color:#A78BFA;
+                        line-height:1.25;
                     ">
                         {prediction}
                     </div>
@@ -810,7 +768,7 @@ def show_try_ai():
                         font-size:32px;
                         font-weight:800;
                         letter-spacing:7px;
-                        color:#FFFFFF;
+                        color:white;
                         margin-bottom:14px;
                     ">
                         {word}
@@ -836,7 +794,6 @@ def show_try_ai():
                         color:{color};
                         font-size:14px;
                         margin-top:6px;
-                        font-weight:600;
                     ">
                         ● {status}
                     </div>
@@ -850,18 +807,14 @@ def show_try_ai():
                 min(confidence / 100, 1.0)
             )
 
-
-            # Voice pronunciation
             speak_digit(
                 data={"word": word.lower()},
-                key="speak_prediction"
+                key="mnist_speech"
             )
-
 
             if confidence < 70:
 
                 st.warning(
-                    "The model is uncertain. "
                     "Try drawing the digit again."
                 )
 
@@ -892,7 +845,7 @@ def show_try_ai():
                 st.html(f"""
                     <div style="
                         background:#111A2C;
-                        padding:15px 18px;
+                        padding:15px;
                         border-radius:13px;
                         margin-bottom:10px;
                         border:1px solid #25324C;
@@ -903,16 +856,13 @@ def show_try_ai():
                             justify-content:space-between;
                             margin-bottom:10px;
                             color:#E2E8F0;
-                            font-weight:600;
                         ">
 
                             <span>
                                 {digit} — {DIGIT_NAMES[digit]}
                             </span>
 
-                            <span style="
-                                color:{bar_color};
-                            ">
+                            <span style="color:{bar_color};">
                                 {score:.2f}%
                             </span>
 
@@ -929,7 +879,6 @@ def show_try_ai():
                                 background:{bar_color};
                                 width:{score}%;
                                 height:100%;
-                                border-radius:10px;
                             ">
                             </div>
 
@@ -938,15 +887,11 @@ def show_try_ai():
                     </div>
                 """)
 
-
-        # Empty prediction card
         else:
 
             st.html("""
                 <div style="
-                    background:linear-gradient(
-                        145deg,#111A2C,#19182F
-                    );
+                    background:#111A2C;
                     border:2px dashed #4C4470;
                     border-radius:24px;
                     padding:75px 20px;
@@ -969,20 +914,14 @@ def show_try_ai():
                         Ready to recognize
                     </div>
 
-                    <p style="
-                        color:#94A3B8;
-                        font-size:15px;
-                        line-height:1.8;
-                    ">
-                        Draw a handwritten digit and
-                        click Predict Digit.
+                    <p style="color:#94A3B8;">
+                        Draw a digit and click Predict Digit.
                     </p>
 
                     <div style="
                         color:#A78BFA;
                         font-size:18px;
                         letter-spacing:5px;
-                        margin-top:25px;
                     ">
                         0 1 2 3 4 5 6 7 8 9
                     </div>
@@ -991,9 +930,9 @@ def show_try_ai():
             """)
 
 
-    # User feedback
     if probabilities is not None:
 
+        # User feedback
         st.html("""
             <div class="section-title">
                 Was the prediction correct?
@@ -1015,51 +954,50 @@ def show_try_ai():
         if feedback == "Correct":
 
             st.success(
-                f"Great! DigitSense AI recognized "
-                f"your digit {word.title()}."
+                f"DigitSense recognized "
+                f"{word.title()} correctly!"
             )
 
         elif feedback == "Incorrect":
 
-            actual_digit = st.selectbox(
-                "Which digit did you actually write?",
-                options=list(range(10)),
+            actual = st.selectbox(
+                "Which digit did you write?",
+                list(range(10)),
                 index=None,
                 key=f"actual_{drawing_id}"
             )
 
-            if actual_digit is not None:
+            if actual is not None:
 
                 st.info(
-                    f"You wrote {actual_digit} "
-                    f"({DIGIT_NAMES[actual_digit]}). "
-                    f"The AI predicted {prediction} "
-                    f"({word})."
+                    f"You wrote {DIGIT_NAMES[actual]}. "
+                    f"AI predicted {word}."
                 )
 
         st.caption(
-            "Feedback is for this session only. "
-            "It does not retrain the model."
+            "Feedback is temporary and does not "
+            "retrain the model."
         )
 
 
         # Confidence graph
         st.html("""
             <div class="section-title">
-                📊 Prediction Analysis
+                Prediction Analysis
             </div>
         """)
 
         colors = [
-            "#2DD4BF" if digit == prediction
+            "#2DD4BF" if i == prediction
             else "#8B5CF6"
-            for digit in range(10)
+            for i in range(10)
         ]
 
         fig = go.Figure()
 
         fig.add_trace(
             go.Bar(
+
                 x=list(range(10)),
 
                 y=probabilities * 100,
@@ -1071,13 +1009,7 @@ def show_try_ai():
                     for value in probabilities
                 ],
 
-                textposition="outside",
-
-                hovertemplate=(
-                    "Digit: %{x}<br>"
-                    "Confidence: %{y:.2f}%"
-                    "<extra></extra>"
-                )
+                textposition="outside"
             )
         )
 
@@ -1089,14 +1021,10 @@ def show_try_ai():
 
             plot_bgcolor="#111A2C",
 
-            font=dict(
-                color="#E2E8F0",
-                size=13
-            ),
+            font=dict(color="#E2E8F0"),
 
             xaxis=dict(
                 title="Digit",
-                tickmode="linear",
                 dtick=1
             ),
 
@@ -1104,13 +1032,6 @@ def show_try_ai():
                 title="Confidence (%)",
                 range=[0, 115],
                 gridcolor="#26334A"
-            ),
-
-            margin=dict(
-                l=40,
-                r=30,
-                t=40,
-                b=50
             )
         )
 
@@ -1120,75 +1041,49 @@ def show_try_ai():
         )
 
 
-        # Original vs processed image
+        # Original and processed images
         st.html("""
             <div class="section-title">
                 How AI Sees Your Handwriting
             </div>
         """)
 
-        col1, col2, col3 = st.columns(
-            [1, 1, 1]
-        )
+        col1, col2, col3 = st.columns(3)
 
         with col1:
 
-            st.html("""
-                <h4 style="color:#C4B5FD;">
-                    Original Drawing
-                </h4>
-            """)
-
-            encoded = image_data.split(",")[1]
-
-            original_image = Image.open(
+            original = Image.open(
                 io.BytesIO(
-                    base64.b64decode(encoded)
+                    base64.b64decode(
+                        image_data.split(",")[1]
+                    )
                 )
             )
 
             st.image(
-                original_image,
-                width=220
-            )
-
-            st.caption(
-                "Original 320 × 320 canvas"
+                original,
+                width=220,
+                caption="Original Drawing"
             )
 
         with col2:
 
-            st.html("""
-                <h4 style="color:#C4B5FD;">
-                    Processed Image
-                </h4>
-            """)
-
-            processed_image = Image.fromarray(
+            processed = Image.fromarray(
                 (pixels * 255).astype(np.uint8)
             )
 
-            processed_image = processed_image.resize(
+            processed = processed.resize(
                 (220, 220),
                 Image.Resampling.NEAREST
             )
 
             st.image(
-                processed_image,
-                width=220
-            )
-
-            st.caption(
-                "8 × 8 pixels • 64 input features"
+                processed,
+                width=220,
+                caption="28 × 28 MNIST Input"
             )
 
         with col3:
-
-            st.html("""
-                <h4 style="color:#C4B5FD;">
-                    Final Prediction
-                </h4>
-            """)
 
             st.html(f"""
                 <div style="
@@ -1196,11 +1091,11 @@ def show_try_ai():
                     border:1px solid #574487;
                     border-radius:18px;
                     height:220px;
+                    max-width:220px;
                     display:flex;
                     flex-direction:column;
                     justify-content:center;
                     align-items:center;
-                    max-width:220px;
                 ">
 
                     <div style="
@@ -1215,7 +1110,6 @@ def show_try_ai():
                         font-size:20px;
                         color:white;
                         letter-spacing:3px;
-                        font-weight:700;
                     ">
                         {word}
                     </div>
@@ -1223,14 +1117,9 @@ def show_try_ai():
                 </div>
             """)
 
-            st.caption(
-                "Neural network prediction"
-            )
-
-        st.write("")
+            st.caption("Final Prediction")
 
         st.caption(
-            "Confidence scores compare the ten digit "
-            "classes. Even high-confidence predictions "
-            "can occasionally be incorrect."
+            "Confidence represents the model's score "
+            "and does not guarantee correctness."
         )

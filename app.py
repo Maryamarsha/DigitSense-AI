@@ -1,9 +1,6 @@
 import streamlit as st
 import pandas as pd
 import plotly.graph_objects as go
-from pathlib import Path
-from try_ai import show_try_ai
-from game import show_game
 
 
 # Page configuration
@@ -15,31 +12,72 @@ st.set_page_config(
 )
 
 
+from try_ai import show_try_ai
+from game import show_game
+
+
 # Load CSS
 with open("style.css", encoding="utf-8") as file:
-    st.markdown(
-        f"<style>{file.read()}</style>",
-        unsafe_allow_html=True
+
+    st.html(
+        f"<style>{file.read()}</style>"
     )
 
 
-# Load actual project results
+# Additional styling
+st.html("""
+<style>
+
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stApp h4 {
+    color: #F8FAFC;
+}
+
+[data-testid="stWidgetLabel"] p {
+    color: #CBD5E1;
+}
+
+[data-testid="stCaptionContainer"] p {
+    color: #94A3B8;
+}
+
+</style>
+""")
+
+
+# Load actual MNIST results
 metrics = pd.read_csv(
-    "results/test_metrics.csv"
+    "mnist_results/test_metrics.csv"
 ).iloc[0]
 
 experiments = pd.read_csv(
-    "results/experiment_results.csv"
+    "mnist_results/experiment_results.csv"
 )
 
 history = pd.read_csv(
-    "results/best_history.csv"
+    "mnist_results/best_history.csv"
 )
 
+predictions = pd.read_csv(
+    "mnist_results/predictions.csv"
+)
+
+
+# Select best experiment
 best = experiments.sort_values(
     ["Validation Accuracy", "Validation Loss"],
     ascending=[False, True]
 ).iloc[0]
+
+
+correct = (
+    predictions["Actual"]
+    == predictions["Predicted"]
+).sum()
+
+incorrect = len(predictions) - correct
 
 
 # Sidebar
@@ -58,7 +96,9 @@ with st.sidebar:
     st.divider()
 
     page = st.radio(
+
         "Navigation",
+
         [
             "🏠 Home",
             "✏️ Try AI",
@@ -66,6 +106,7 @@ with st.sidebar:
             "📊 Model Analytics",
             "🧪 Experiments"
         ],
+
         label_visibility="collapsed"
     )
 
@@ -73,7 +114,7 @@ with st.sidebar:
 
     st.html("""
         <div class="status-box">
-            ● Training Complete
+            ● MNIST Training Complete
         </div>
     """)
 
@@ -82,23 +123,39 @@ with st.sidebar:
     st.caption("MODEL INFORMATION")
 
     st.write("Framework · PyTorch")
+
     st.write("Tracking · MLflow")
+
+    st.write("Dataset · MNIST")
+
     st.write("Architecture · ANN")
+
+    st.write("Input · 784 Features")
+
+    st.write(
+        f"Hidden Neurons · "
+        f"{int(best['Hidden Size'])}"
+    )
+
     st.write("Classes · 10")
 
     st.divider()
 
     st.caption("Developed by")
+
     st.markdown("**The Syntax Squad**")
 
-    st.caption("UET Lahore · BS Artificial Intelligence")
+    st.caption(
+        "UET Lahore · BS Artificial Intelligence"
+    )
 
 
-# Reusable statistics card
+# Statistics card
 def stat_card(label, value, detail):
 
     st.html(f"""
         <div class="stat-card">
+
             <div class="stat-label">
                 {label}
             </div>
@@ -110,11 +167,12 @@ def stat_card(label, value, detail):
             <div class="stat-detail">
                 {detail}
             </div>
+
         </div>
     """)
 
 
-# Reusable feature card
+# Feature card
 def feature_card(icon, title, description):
 
     st.html(f"""
@@ -136,12 +194,10 @@ def feature_card(icon, title, description):
     """)
 
 
-# Section heading
 def section_title(title):
 
-    st.markdown(
-        f'<div class="section-title">{title}</div>',
-        unsafe_allow_html=True
+    st.html(
+        f'<div class="section-title">{title}</div>'
     )
 
 
@@ -152,28 +208,30 @@ if page == "🏠 Home":
         <div class="hero">
 
             <div class="badge">
-                PYTORCH · DEEP LEARNING
+                PYTORCH · MNIST · DEEP LEARNING
             </div>
 
             <h1>
+
                 Your handwriting.<br>
+
                 <span class="gradient-text">
                     Recognized by AI.
                 </span>
+
             </h1>
 
             <p>
-                Explore handwritten digit recognition
-                with an artificial neural network.
-                Discover how 64 pixels become a
-                prediction, explore model performance
-                and challenge the AI.
+                Discover the power of handwritten
+                digit recognition. Draw numbers,
+                hear their pronunciation, explore
+                neural network predictions and
+                challenge artificial intelligence.
             </p>
 
         </div>
     """)
 
-    # Statistics
     col1, col2, col3, col4 = st.columns(4)
 
     with col1:
@@ -181,34 +239,34 @@ if page == "🏠 Home":
         stat_card(
             "Test Accuracy",
             f"{metrics['Accuracy']:.2f}%",
-            "270 unseen test images"
+            "10,000 unseen test images"
         )
 
     with col2:
 
         stat_card(
             "Dataset Size",
-            "1,797",
-            "Handwritten digit images"
+            "70,000",
+            "MNIST handwritten images"
         )
 
     with col3:
 
         stat_card(
-            "Digit Classes",
-            "10",
-            "Digits from 0 to 9"
+            "Input Features",
+            "784",
+            "28 × 28 image resolution"
         )
 
     with col4:
 
         stat_card(
             "Experiments",
-            str(len(experiments)),
-            "Completed training runs"
+            len(experiments),
+            "30 epochs per experiment"
         )
 
-    # Features
+
     section_title("Explore DigitSense")
 
     col1, col2, col3 = st.columns(3)
@@ -218,8 +276,9 @@ if page == "🏠 Home":
         feature_card(
             "✏️",
             "Draw & Predict",
-            "Draw a handwritten digit and discover "
-            "what the neural network predicts."
+            "Draw any single digit and receive "
+            "a prediction, spelling and "
+            "voice pronunciation."
         )
 
     with col2:
@@ -227,7 +286,8 @@ if page == "🏠 Home":
         feature_card(
             "🎮",
             "Human vs AI",
-            "Challenge the neural network in a "
+            "Challenge our neural network "
+            "in a five-round handwritten "
             "digit recognition game."
         )
 
@@ -236,21 +296,26 @@ if page == "🏠 Home":
         feature_card(
             "📊",
             "Model Insights",
-            "Explore performance metrics, training "
-            "curves and experiment comparisons."
+            "Explore accuracy, classification "
+            "results and six MLflow experiments."
         )
 
-    # Interactive learning graph
+
     section_title("Model Learning Progress")
 
     fig = go.Figure()
 
     fig.add_trace(
         go.Scatter(
+
             x=history["epoch"],
+
             y=history["train_accuracy"],
+
             mode="lines",
+
             name="Training Accuracy",
+
             line=dict(
                 color="#A78BFA",
                 width=3
@@ -260,10 +325,15 @@ if page == "🏠 Home":
 
     fig.add_trace(
         go.Scatter(
+
             x=history["epoch"],
+
             y=history["val_accuracy"],
+
             mode="lines",
+
             name="Validation Accuracy",
+
             line=dict(
                 color="#2DD4BF",
                 width=3
@@ -272,8 +342,11 @@ if page == "🏠 Home":
     )
 
     fig.update_layout(
+
         height=390,
+
         paper_bgcolor="#111A2C",
+
         plot_bgcolor="#111A2C",
 
         font=dict(
@@ -296,19 +369,47 @@ if page == "🏠 Home":
             y=1.15
         ),
 
-        hovermode="x unified",
-
-        margin=dict(
-            l=40,
-            r=30,
-            t=65,
-            b=50
-        )
+        hovermode="x unified"
     )
 
     st.plotly_chart(
         fig,
         width="stretch"
+    )
+
+
+    section_title("Dataset Distribution")
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+
+        stat_card(
+            "Training Images",
+            "54,000",
+            "Used for learning"
+        )
+
+    with col2:
+
+        stat_card(
+            "Validation Images",
+            "6,000",
+            "Used for model selection"
+        )
+
+    with col3:
+
+        stat_card(
+            "Testing Images",
+            "10,000",
+            "Used for final evaluation"
+        )
+
+    st.caption(
+        "Reported accuracy is measured on the "
+        "MNIST test dataset. Recognition of "
+        "mouse drawings may vary."
     )
 
 
@@ -324,7 +425,7 @@ elif page == "🎮 Human vs AI":
     show_game()
 
 
-# MODEL ANALYTICS
+# ANALYTICS PAGE
 elif page == "📊 Model Analytics":
 
     section_title("Model Analytics")
@@ -332,6 +433,7 @@ elif page == "📊 Model Analytics":
     col1, col2, col3, col4 = st.columns(4)
 
     with col1:
+
         stat_card(
             "Accuracy",
             f"{metrics['Accuracy']:.2f}%",
@@ -339,6 +441,7 @@ elif page == "📊 Model Analytics":
         )
 
     with col2:
+
         stat_card(
             "Precision",
             f"{metrics['Precision']:.2f}%",
@@ -346,6 +449,7 @@ elif page == "📊 Model Analytics":
         )
 
     with col3:
+
         stat_card(
             "Recall",
             f"{metrics['Recall']:.2f}%",
@@ -353,31 +457,103 @@ elif page == "📊 Model Analytics":
         )
 
     with col4:
+
         stat_card(
             "F1 Score",
             f"{metrics['F1 Score']:.2f}%",
             "Weighted average"
         )
 
+
+    section_title("Prediction Summary")
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+
+        stat_card(
+            "Total Predictions",
+            f"{len(predictions):,}",
+            "MNIST test images"
+        )
+
+    with col2:
+
+        stat_card(
+            "Correct Predictions",
+            f"{correct:,}",
+            "Successfully classified"
+        )
+
+    with col3:
+
+        stat_card(
+            "Incorrect Predictions",
+            f"{incorrect:,}",
+            "Misclassified images"
+        )
+
+
     section_title("Classification Performance")
 
     col1, col2 = st.columns(2)
 
     with col1:
-        st.image("results/confusion_matrix.png")
+
+        st.image(
+            "mnist_results/confusion_matrix.png"
+        )
 
     with col2:
-        st.image("results/digit_accuracy.png")
+
+        st.image(
+            "mnist_results/digit_accuracy.png"
+        )
+
 
     section_title("Training and Validation")
 
     st.image(
-        f"results/run_{int(best['Run'])}.png"
+        f"mnist_results/run_{int(best['Run'])}.png"
     )
+
 
     section_title("Sample Predictions")
 
-    st.image("results/sample_predictions.png")
+    st.image(
+        "mnist_results/sample_predictions.png"
+    )
+
+
+    section_title("Where the Model Makes Mistakes")
+
+    st.image(
+        "mnist_results/incorrect_predictions.png"
+    )
+
+
+    section_title("Classification Report")
+
+    report = pd.read_csv(
+        "mnist_results/classification_report.csv",
+        index_col=0
+    )
+
+    st.dataframe(
+        report.round(4),
+        width="stretch"
+    )
+
+    st.download_button(
+
+        "Download Classification Report",
+
+        data=report.to_csv(),
+
+        file_name="classification_report.csv",
+
+        mime="text/csv"
+    )
 
 
 # EXPERIMENTS PAGE
@@ -385,14 +561,14 @@ elif page == "🧪 Experiments":
 
     section_title("Experiment Dashboard")
 
-    col1, col2, col3 = st.columns(3)
+    col1, col2, col3, col4 = st.columns(4)
 
     with col1:
 
         stat_card(
             "Best Experiment",
             f"Run {int(best['Run'])}",
-            "Highest validation accuracy"
+            "Selected model"
         )
 
     with col2:
@@ -411,12 +587,22 @@ elif page == "🧪 Experiments":
             "Selected architecture"
         )
 
+    with col4:
+
+        stat_card(
+            "Best Epoch",
+            str(int(best["Best Epoch"])),
+            "Best checkpoint"
+        )
+
+
     section_title("Experiment Comparison")
 
     fig = go.Figure()
 
     fig.add_trace(
         go.Bar(
+
             x=[
                 f"Run {i}"
                 for i in experiments["Run"]
@@ -425,30 +611,49 @@ elif page == "🧪 Experiments":
             y=experiments["Validation Accuracy"],
 
             text=[
-                f"{v:.2f}%"
-                for v in experiments["Validation Accuracy"]
+                f"{value:.2f}%"
+                for value in experiments[
+                    "Validation Accuracy"
+                ]
             ],
 
             textposition="outside",
 
             marker_color=[
-                "#2DD4BF" if run == best["Run"]
+
+                "#2DD4BF"
+                if run == best["Run"]
                 else "#8B5CF6"
+
                 for run in experiments["Run"]
             ]
         )
     )
 
     fig.update_layout(
+
         height=420,
+
         paper_bgcolor="#111A2C",
+
         plot_bgcolor="#111A2C",
+
         font=dict(color="#E2E8F0"),
+
         yaxis=dict(
-            title="Validation Accuracy (%)",
-            range=[90, 100],
+
+            title="Best Validation Accuracy (%)",
+
+            range=[
+                experiments[
+                    "Validation Accuracy"
+                ].min() - 0.8,
+                100
+            ],
+
             gridcolor="#26334A"
         ),
+
         xaxis=dict(
             title="Experiment"
         )
@@ -459,27 +664,50 @@ elif page == "🧪 Experiments":
         width="stretch"
     )
 
+
     section_title("Experiment Details")
 
+    display_results = experiments.drop(
+
+        columns=["Run ID", "Model URI"],
+
+        errors="ignore"
+    )
+
     st.dataframe(
-        experiments.iloc[:, :7].round(4),
+        display_results.round(4),
         width="stretch",
         hide_index=True
     )
 
+
+    section_title("Explore Training Curves")
+
+    run_numbers = experiments["Run"].tolist()
+
     selected_run = st.selectbox(
-        "Select an experiment to view its training curves",
-        experiments["Run"].tolist()
+
+        "Select Experiment",
+
+        run_numbers,
+
+        index=run_numbers.index(
+            int(best["Run"])
+        )
     )
 
     st.image(
-        f"results/run_{selected_run}.png"
+        f"mnist_results/run_{selected_run}.png"
     )
 
     st.download_button(
+
         "Download Experiment Results",
-        data=experiments.to_csv(index=False),
-        file_name="experiment_results.csv",
+
+        data=display_results.to_csv(index=False),
+
+        file_name="mnist_experiment_results.csv",
+
         mime="text/csv"
     )
 
@@ -487,7 +715,11 @@ elif page == "🧪 Experiments":
 # Footer
 st.html("""
     <div class="footer">
+
         DigitSense AI · The Syntax Squad<br>
-        Programming for Artificial Intelligence · UET Lahore
+
+        Programming for Artificial Intelligence
+        · UET Lahore
+
     </div>
 """)
