@@ -482,7 +482,7 @@ def preprocess_image(image_data):
 
             gap = 0
 
-    if max_gap > image.width * 0.15:
+    if max_gap > image.width * 0.05:
         return "multiple"
 
     # Fit digit into 20 x 20 area
