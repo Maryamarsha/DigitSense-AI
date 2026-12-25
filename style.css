@@ -1,0 +1,235 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.stApp {
+    background: #080D1A;
+    color: #F8FAFC;
+}
+
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+[data-testid="stMainBlockContainer"] {
+    padding-top: 2.5rem;
+    padding-bottom: 3rem;
+    max-width: 1450px;
+}
+
+[data-testid="stSidebar"] {
+    background: #0D1425;
+    border-right: 1px solid #202B42;
+}
+
+[data-testid="stSidebar"] * {
+    color: #E2E8F0;
+}
+
+.logo {
+    font-size: 28px;
+    font-weight: 800;
+    color: white;
+    margin-bottom: 5px;
+}
+
+.logo span {
+    color: #A78BFA;
+}
+
+.logo-sub {
+    font-size: 12px;
+    color: #94A3B8;
+    margin-bottom: 30px;
+}
+
+.hero {
+    background:
+        radial-gradient(
+            circle at 90% 20%,
+            #492B864D,
+            transparent 48%
+        ),
+        linear-gradient(120deg, #111A30, #17142F);
+
+    border: 1px solid #343054;
+    border-radius: 24px;
+    padding: 45px;
+    margin-bottom: 25px;
+}
+
+.badge {
+    display: inline-block;
+    padding: 8px 16px;
+    border-radius: 30px;
+    background: #8B5CF620;
+    color: #C4B5FD;
+    border: 1px solid #8B5CF650;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+.hero h1 {
+    font-size: clamp(34px, 5vw, 58px);
+    font-weight: 800;
+    line-height: 1.15;
+    color: white;
+    margin-top: 18px;
+}
+
+.gradient-text {
+    background: linear-gradient(
+        90deg, #A78BFA, #60A5FA
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.hero p {
+    color: #A9B7CF;
+    font-size: 17px;
+    line-height: 1.8;
+    max-width: 700px;
+}
+
+.stat-card {
+    background: #111A2C;
+    border: 1px solid #24314A;
+    border-radius: 18px;
+    padding: 24px;
+    min-height: 155px;
+    transition: 0.3s;
+}
+
+.stat-card:hover {
+    border-color: #8B5CF6;
+    transform: translateY(-4px);
+    box-shadow: 0 10px 30px #8B5CF615;
+}
+
+.stat-label {
+    color: #A0AEC0;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.stat-value {
+    color: #F8FAFC;
+    font-size: 34px;
+    font-weight: 800;
+    margin-top: 10px;
+}
+
+.stat-detail {
+    color: #34D399;
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+.section-title {
+    font-size: 25px;
+    font-weight: 700;
+    color: #F8FAFC;
+    margin-top: 35px;
+    margin-bottom: 16px;
+}
+
+.feature-card {
+    background: linear-gradient(
+        145deg, #121C30, #101729
+    );
+    border: 1px solid #24314A;
+    border-radius: 18px;
+    padding: 26px;
+    min-height: 210px;
+    transition: 0.3s;
+}
+
+.feature-card:hover {
+    border-color: #8B5CF6;
+    transform: translateY(-4px);
+}
+
+.feature-icon {
+    font-size: 28px;
+    margin-bottom: 14px;
+}
+
+.feature-title {
+    color: white;
+    font-size: 19px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.feature-description {
+    color: #9CAEC8;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.stButton > button {
+    background: linear-gradient(
+        90deg, #7C3AED, #4F46E5
+    );
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    padding: 12px 24px;
+    transition: 0.3s;
+}
+
+.stButton > button:hover {
+    background: linear-gradient(
+        90deg, #8B5CF6, #6366F1
+    );
+    color: white;
+    box-shadow: 0 5px 20px #7C3AED40;
+}
+
+[data-testid="stRadio"] label p {
+    font-size: 15px;
+    color: #CBD5E1;
+}
+
+[data-testid="stRadio"] label {
+    padding: 9px 0;
+}
+
+.status-box {
+    background: #10B98110;
+    border: 1px solid #10B98140;
+    border-radius: 12px;
+    padding: 15px;
+    color: #34D399;
+    font-size: 13px;
+    margin-top: 25px;
+}
+
+.footer {
+    text-align: center;
+    color: #64748B;
+    font-size: 13px;
+    margin-top: 50px;
+    padding: 25px;
+    border-top: 1px solid #202B42;
+}
+
+@media (max-width: 768px) {
+    .hero {
+        padding: 24px;
+    }
+
+    .hero p {
+        font-size: 15px;
+    }
+
+    .stat-card {
+        min-height: 130px;
+    }
+}
