@@ -1,0 +1,29 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# MLflow local database
+mlflow.db
+mlflow.db-*
+mlruns/
+mlartifacts/
+
+# Environment files
+.env
+.streamlit/secrets.toml
+
+# IDE files
+.vscode/
+.idea/
+
+# Temporary files
+*.log
+.DS_Store
+Thumbs.db
+
+# Baseline model
+baseline_model.pth
